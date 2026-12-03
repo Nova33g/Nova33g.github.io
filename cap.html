@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>فحص قدرات الجهاز</title>
+<style>
+  body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:#f7f3ea;color:#3a3226;margin:0;padding:24px 16px;line-height:1.9}
+  .card{max-width:640px;margin:0 auto;background:#fffdf7;border:1px solid #e3d9c2;border-radius:10px;padding:20px}
+  h1{font-size:19px;margin:0 0 8px;color:#6b5836}
+  p{font-size:14px;color:#7a6c50;margin:0 0 14px}
+  pre{background:#f3edde;border:1px solid #e3d9c2;border-radius:8px;padding:12px;font-size:12px;direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-word;max-height:50vh;overflow:auto}
+  button{display:block;width:100%;margin-top:12px;padding:11px 0;font-size:15px;font-family:inherit;background:#8a7340;color:#fff;border:none;border-radius:8px;cursor:pointer}
+  button:active{background:#74612f}
+  #ok{display:none;margin-top:10px;font-size:14px;color:#4a7a3a;text-align:center}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>فحص قدرات الجهاز</h1>
+  <p>الصفحة دي بتفحص إمكانيات المتصفح في توليد الفيديو. بعد ما الفحص يخلص، اضغط زرار النسخ وابعت النتيجة.</p>
+  <pre id="out">جارٍ الفحص…</pre>
+  <button id="cp" style="display:none">نسخ النتيجة</button>
+  <div id="ok">تم النسخ ✓ ابعت النتيجة دلوقتي</div>
+</div>
+<script>
+(async function(){
+  var lines=[];
+  function log(s){lines.push(s);document.getElementById('out').textContent=lines.join('\n');}
+  log('ua: '+navigator.userAgent);
+  log('cores: '+(navigator.hardwareConcurrency||'?')+' | memory: '+(navigator.deviceMemory||'?')+' GB');
+  log('screen: '+screen.width+'x'+screen.height+' dpr:'+window.devicePixelRatio);
+  log('');
+  log('VideoEncoder: '+(typeof VideoEncoder!=='undefined'?'YES':'no'));
+  log('AudioEncoder: '+(typeof AudioEncoder!=='undefined'?'YES':'no'));
+  log('OffscreenCanvas: '+(typeof OffscreenCanvas!=='undefined'?'YES':'no'));
+  log('WebWorker: '+(typeof Worker!=='undefined'?'YES':'no'));
+  log('');
+  var vids=[
+    {codec:'avc1.42E01E',label:'H264 Baseline L3.0'},
+    {codec:'avc1.4D4028',label:'H264 Main L4.0'},
+    {codec:'avc1.640028',label:'H264 High L4.0'},
+    {codec:'avc1.640032',label:'H264 High L5.0'},
+    {codec:'vp09.00.10.08',label:'VP9'},
+    {codec:'vp8',label:'VP8'}
+  ];
+  var sizes=[[900,900],[1080,1080],[1280,720]];
+  if(typeof VideoEncoder!=='undefined'){
+    for(var i=0;i<vids.length;i++){
+      for(var j=0;j<sizes.length;j++){
+        var cfg={codec:vids[i].codec,width:sizes[j][0],height:sizes[j][1],framerate:30,bitrate:5000000,latencyMode:'quality'};
+        try{
+          var s=await VideoEncoder.isConfigSupported(cfg);
+          log('VE '+vids[i].label+' '+sizes[j][0]+'x'+sizes[j][1]+': '+(s.supported?'YES':'no'));
+        }catch(e){log('VE '+vids[i].label+' '+sizes[j][0]+'x'+sizes[j][1]+': ERR '+e.message);}
+      }
+    }
+    try{
+      var s2=await VideoEncoder.isConfigSupported({codec:'avc1.640028',width:900,height:900,framerate:30,bitrate:5000000,hardwareAcceleration:'prefer-hardware'});
+      log('VE H264 High L4.0 900 hw: '+(s2.supported?'YES':'no'));
+    }catch(e){log('VE hw check: ERR');}
+  }
+  if(typeof AudioEncoder!=='undefined'){
+    var auds=[{codec:'mp4a.40.2',label:'AAC'},{codec:'opus',label:'Opus'}];
+    for(var a=0;a<auds.length;a++){
+      try{
+        var sa=await AudioEncoder.isConfigSupported({codec:auds[a].codec,sampleRate:48000,numberOfChannels:2,bitrate:128000});
+        log('AE '+auds[a].label+' 48k stereo: '+(sa.supported?'YES':'no'));
+      }catch(e){log('AE '+auds[a].label+': ERR '+e.message);}
+    }
+  }
+  log('');
+  var mr=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.4D4028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  if(typeof MediaRecorder!=='undefined'){
+    for(var m=0;m<mr.length;m++){log('MR '+mr[m]+': '+(MediaRecorder.isTypeSupported(mr[m])?'YES':'no'));}
+  }else{log('MediaRecorder: MISSING');}
+  log('');
+  log('--- end ---');
+  var btn=document.getElementById('cp');
+  btn.style.display='block';
+  btn.addEventListener('click',function(){
+    var t=lines.join('\n');
+    function done(){document.getElementById('ok').style.display='block';}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){fallback();});}
+    else fallback();
+    function fallback(){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){}document.body.removeChild(ta);}
+  });
+})().catch(function(e){document.getElementById('out').textContent='خطأ: '+e.message;});
+</script>
+</body>
+</html>
