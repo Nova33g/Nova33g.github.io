@@ -27,12 +27,14 @@ app/java/eg/istamea/app/    الكود (28 ملف)
 
 يحتاج: JDK 17، Android build-tools 34، Android platform 34 (android.jar). البناء يدوي بدون Gradle.
 
+كلمة سر مفتاح التوقيع **مش متخزنة في الريبو ولا في أي ملف دائم**. محفوظة في الخزنة باسم «استمع — مفتاح توقيع التطبيق (keystore)» (username: `istamea`)، وأي مهمة بناء بتجيبها من هناك مؤقتًا وتستخدمها كـ`KS_PASS`، وبعد البناء تمسحها.
+
 ```bash
 export JAVA_HOME=/path/to/jdk-17
 export ANDROID_SDK=/path/to/sdk          # فيه build-tools و platforms/android-34
-export KS_PASS='...'                      # كلمة سر مفتاح التوقيع (مش متخزنة هنا)
-export KS_FILE=/path/to/keystore.jks
-bash app/build.sh                          # يطلع istamea-1.1.apk
+export KS_FILE=/path/to/keystore.jks      # من ريبو istamea-signing-key
+# KS_PASS من الخزنة زي ما فوق
+bash app/build.sh                          # يطلع istamea-<version>.apk
 
 # نسخة جديدة:
 VERSION_CODE=3 VERSION_NAME=1.2 bash app/build.sh
